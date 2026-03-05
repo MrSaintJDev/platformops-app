@@ -1,0 +1,33 @@
+# Use a slim Node base image
+FROM node:20-slim
+
+# Create non-root user — required for OpenShift SCC
+RUN groupadd -r platform-api && useradd -r -g platform-api platform-api
+
+WORKDIR /frontend
+
+# Copy package files first (better layer caching)
+COPY frontend/package*.json ./
+
+# Install dependencies (choose ONE of the two approaches below)
+
+# Option A: npm
+RUN npm ci --omit=dev
+
+# Option B: yarn (uncomment if you use yarn)
+# COPY frontend/yarn.lock ./
+# RUN corepack enable && yarn install --frozen-lockfile --production
+
+# Copy the rest of the frontend app
+COPY frontend/ ./
+
+# Ensure files are readable by the non-root user (useful in OpenShift scenarios)
+RUN chown -R platform-api:platform-api /app
+
+USER platform-api
+
+# If your server listens on 8080 (recommended for OpenShift)
+EXPOSE 8080
+
+# Run your Node server
+CMD ["node", "server.js"]

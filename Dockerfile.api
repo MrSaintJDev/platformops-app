@@ -1,0 +1,14 @@
+FROM python:3.11-slim
+
+# Create non-root user — required for OpenShift SCC
+RUN groupadd -r platform-api && useradd -r -g platform-api platform-api
+
+WORKDIR /api
+COPY api/requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY api/ .
+
+USER platform-api
+EXPOSE 8080
+CMD ["python", "app.py"]
